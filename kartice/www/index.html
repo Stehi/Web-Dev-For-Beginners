@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f2937">
+<title>Moje kartice</title>
+<style>
+  :root { --bg:#f3f4f6; --fg:#111827; --card:#fff; --muted:#6b7280; --accent:#2563eb; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111827; --fg:#f9fafb; --card:#1f2937; --muted:#9ca3af; } }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--fg);
+         padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  header { display:flex; align-items:center; gap:8px; padding:16px; position:sticky; top:0; background:var(--bg); z-index:2; }
+  header h1 { flex:1; margin:0; font-size:1.4rem; }
+  button { font:inherit; border:0; border-radius:10px; padding:10px 14px; background:var(--accent); color:#fff; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--fg); border:1px solid var(--muted); }
+  button.danger { background:#dc2626; }
+  input[type=search], input[type=text], select { width:100%; font:inherit; padding:12px; border-radius:10px;
+         border:1px solid var(--muted); background:var(--card); color:var(--fg); }
+  .search { padding:0 16px 8px; }
+  #list { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; padding:8px 16px 96px; }
+  .tile { border-radius:16px; padding:16px; min-height:96px; color:#fff; display:flex; align-items:flex-end;
+          font-weight:700; font-size:1.05rem; word-break:break-word; box-shadow:0 2px 6px #0003; }
+  .empty { grid-column:1/-1; text-align:center; color:var(--muted); padding:48px 16px; }
+  #fab { position:fixed; right:16px; bottom:calc(16px + env(safe-area-inset-bottom)); width:60px; height:60px;
+         border-radius:50%; font-size:2rem; line-height:1; padding:0; box-shadow:0 4px 12px #0005; }
+  dialog, .sheet { border:0; border-radius:18px; padding:20px; width:min(92vw,420px); background:var(--card); color:var(--fg); }
+  dialog::backdrop { background:#0008; }
+  label { display:block; margin:12px 0 4px; font-size:.9rem; color:var(--muted); }
+  .row { display:flex; gap:8px; margin-top:16px; }
+  .row button { flex:1; }
+  .colors { display:flex; gap:8px; flex-wrap:wrap; margin-top:4px; }
+  .colors span { width:34px; height:34px; border-radius:50%; border:3px solid transparent; }
+  .colors span.sel { border-color:var(--fg); }
+  #view { position:fixed; inset:0; background:#fff; color:#000; z-index:10; display:none; flex-direction:column;
+          align-items:center; justify-content:center; padding:24px; text-align:center; gap:16px; }
+  #view.on { display:flex; }
+  #view h2 { margin:0; font-size:1.6rem; }
+  #code { max-width:100%; }
+  #code svg, #code canvas, #code img { max-width:100%; height:auto; }
+  #view .num { font-family:monospace; font-size:1.1rem; color:#444; }
+  #view .row { width:100%; max-width:420px; }
+  #view button.ghost { color:#000; border-color:#999; }
+  .err { color:#dc2626; font-size:.9rem; min-height:1.2em; margin-top:6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Moje kartice</h1>
+  <button class="ghost" id="menuBtn">⋯</button>
+</header>
+<div class="search"><input type="search" id="q" placeholder="Išči kartico…"></div>
+<div id="list"></div>
+<button id="fab" aria-label="Dodaj kartico">+</button>
+
+<!-- Prikaz kartice -->
+<div id="view">
+  <h2 id="vName"></h2>
+  <div id="code"></div>
+  <div class="num" id="vNum"></div>
+  <div class="row">
+    <button class="ghost" id="vEdit">Uredi</button>
+    <button id="vClose">Zapri</button>
+  </div>
+</div>
+
+<!-- Dodaj / uredi -->
+<dialog id="dlg">
+  <form method="dialog" id="form">
+    <h3 id="dTitle" style="margin-top:0">Nova kartica</h3>
+    <label>Ime (npr. Mercator, Hervis, plezalna stena)</label>
+    <input type="text" id="fName" required autocomplete="off">
+    <label>Številka kartice</label>
+    <input type="text" id="fNum" required autocomplete="off" inputmode="text">
+    <div class="row" style="margin-top:8px"><button type="button" class="ghost" id="scanBtn">📷 Skeniraj kodo</button></div>
+    <label>Vrsta kode</label>
+    <select id="fType">
+      <option value="auto">Samodejno</option>
+      <option value="CODE128">Code 128</option>
+      <option value="EAN13">EAN-13</option>
+      <option value="EAN8">EAN-8</option>
+      <option value="UPC">UPC</option>
+      <option value="CODE39">Code 39</option>
+      <option value="ITF">ITF (Interleaved 2 of 5)</option>
+      <option value="QR">QR koda</option>
+    </select>
+    <label>Barva</label>
+    <div class="colors" id="fColors"></div>
+    <div class="err" id="fErr"></div>
+    <div class="row">
+      <button type="button" class="danger" id="fDel" style="display:none">Izbriši</button>
+      <button type="button" class="ghost" id="fCancel">Prekliči</button>
+      <button type="submit" id="fSave">Shrani</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Meni -->
+<dialog id="menu">
+  <h3 style="margin-top:0">Varnostna kopija</h3>
+  <p style="color:var(--muted);margin-top:0">Kartice so shranjene samo v tem telefonu. Izvozi kopijo, če zamenjaš telefon.</p>
+  <div class="row"><button id="exp">Izvozi</button><button class="ghost" id="imp">Uvozi</button></div>
+  <div class="row"><button class="ghost" id="mClose">Zapri</button></div>
+  <input type="file" id="file" accept="application/json" hidden>
+</dialog>
+
+<!-- Skener -->
+<div id="scan" class="sheet" style="display:none;position:fixed;inset:0;width:auto;border-radius:0;z-index:20;background:#000;padding:0">
+  <video id="vid" playsinline muted style="width:100%;height:100%;object-fit:cover"></video>
+  <button class="ghost" id="scanClose" style="position:absolute;top:16px;right:16px;background:#000a;color:#fff">Zapri</button>
+</div>
+
+<script src="lib/JsBarcode.all.min.js"></script>
+<script src="lib/qrcode.js"></script>
+<script>
+const KEY = 'kartice.v1';
+const COLORS = ['#2563eb','#dc2626','#16a34a','#ea580c','#7c3aed','#0891b2','#db2777','#374151'];
+const $ = id => document.getElementById(id);
+let cards = [];
+try { cards = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
+let editing = null, color = COLORS[0];
+
+const save = () => localStorage.setItem(KEY, JSON.stringify(cards));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+function render() {
+  const q = $('q').value.trim().toLowerCase();
+  const list = $('list'); list.innerHTML = '';
+  const shown = cards.filter(c => c.name.toLowerCase().includes(q))
+                     .sort((a, b) => a.name.localeCompare(b.name, 'sl'));
+  if (!shown.length) {
+    list.innerHTML = '<div class="empty">' + (cards.length ? 'Ni zadetkov.' : 'Še ni kartic.<br>Pritisni + za dodajanje.') + '</div>';
+    return;
+  }
+  for (const c of shown) {
+    const d = document.createElement('div');
+    d.className = 'tile'; d.style.background = c.color; d.textContent = c.name;
+    d.onclick = () => openCard(c.id);
+    list.appendChild(d);
+  }
+}
+
+function resolveType(c) {
+  if (c.type !== 'auto') return c.type;
+  if (/^\d{13}$/.test(c.number)) return 'EAN13';
+  if (/^\d{8}$/.test(c.number)) return 'EAN8';
+  return 'CODE128';
+}
+
+// vrne true, če je koda uspešno narisana
+function drawCode(target, c) {
+  target.innerHTML = '';
+  const type = resolveType(c);
+  try {
+    if (type === 'QR') {
+      const qr = qrcode(0, 'M'); qr.addData(c.number); qr.make();
+      target.innerHTML = qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
+      const s = target.firstChild; s.style.width = 'min(80vw,320px)';
+      return true;
+    }
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    target.appendChild(svg);
+    let ok = true;
+    JsBarcode(svg, c.number, { format: type, width: 3, height: 140, displayValue: false, margin: 10,
+      valid: v => { ok = v; } });
+    svg.style.width = '100%';
+    return ok;
+  } catch (e) { target.innerHTML = ''; return false; }
+}
+
+let curId = null;
+function openCard(id) {
+  const c = cards.find(x => x.id === id); if (!c) return;
+  curId = id;
+  $('vName').textContent = c.name;
+  $('vNum').textContent = c.number;
+  if (!drawCode($('code'), c)) $('code').textContent = 'Kode s to vrsto ni mogoče narisati. Uredi kartico in izberi drugo vrsto.';
+  $('view').classList.add('on');
+  history.pushState({ v: 1 }, '');
+}
+function closeCard() { $('view').classList.remove('on'); }
+window.addEventListener('popstate', closeCard);
+$('vClose').onclick = () => { closeCard(); if (history.state && history.state.v) history.back(); };
+$('vEdit').onclick = () => { const id = curId; closeCard(); openForm(id); };
+
+function openForm(id) {
+  editing = id ? cards.find(c => c.id === id) : null;
+  $('dTitle').textContent = editing ? 'Uredi kartico' : 'Nova kartica';
+  $('fName').value = editing ? editing.name : '';
+  $('fNum').value = editing ? editing.number : '';
+  $('fType').value = editing ? editing.type : 'auto';
+  $('fDel').style.display = editing ? '' : 'none';
+  $('fErr').textContent = '';
+  setColor(editing ? editing.color : COLORS[0]);
+  $('dlg').showModal();
+}
+function setColor(c) {
+  color = c;
+  $('fColors').innerHTML = '';
+  for (const col of COLORS) {
+    const s = document.createElement('span');
+    s.style.background = col; if (col === c) s.className = 'sel';
+    s.onclick = () => setColor(col);
+    $('fColors').appendChild(s);
+  }
+}
+$('fab').onclick = () => openForm(null);
+$('fCancel').onclick = () => { stopScan(); $('dlg').close(); };
+$('fDel').onclick = () => {
+  if (editing && confirm('Izbrišem kartico "' + editing.name + '"?')) {
+    cards = cards.filter(c => c.id !== editing.id); save(); render(); $('dlg').close();
+  }
+};
+$('form').onsubmit = e => {
+  e.preventDefault();
+  const data = { name: $('fName').value.trim(), number: $('fNum').value.trim(), type: $('fType').value, color };
+  if (!drawCode(document.createElement('div'), data)) {
+    $('fErr').textContent = 'Številka ni veljavna za izbrano vrsto kode. Poskusi "Samodejno" ali Code 128.';
+    return;
+  }
+  if (editing) Object.assign(editing, data); else cards.push({ id: uid(), ...data });
+  save(); render(); $('dlg').close();
+};
+$('q').oninput = render;
+
+// Skeniranje (deluje, če Android WebView podpira BarcodeDetector; sicer vnesi številko ročno)
+let stream = null, scanning = false;
+const FORMATS = { code_128:'CODE128', ean_13:'EAN13', ean_8:'EAN8', upc_a:'UPC', code_39:'CODE39', itf:'ITF', qr_code:'QR' };
+$('scanBtn').onclick = async () => {
+  if (!('BarcodeDetector' in window)) { $('fErr').textContent = 'Skeniranje ni podprto na tej napravi. Vpiši številko ročno.'; return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+  } catch (e) { $('fErr').textContent = 'Ni dostopa do kamere.'; return; }
+  $('vid').srcObject = stream; await $('vid').play();
+  $('scan').style.display = 'block'; scanning = true;
+  const det = new BarcodeDetector();
+  while (scanning) {
+    try {
+      const r = await det.detect($('vid'));
+      if (r.length) {
+        $('fNum').value = r[0].rawValue;
+        if (FORMATS[r[0].format]) $('fType').value = FORMATS[r[0].format];
+        stopScan(); return;
+      }
+    } catch (e) {}
+    await new Promise(r => setTimeout(r, 200));
+  }
+};
+function stopScan() {
+  scanning = false; $('scan').style.display = 'none';
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+}
+$('scanClose').onclick = stopScan;
+
+// Varnostna kopija
+$('menuBtn').onclick = () => $('menu').showModal();
+$('mClose').onclick = () => $('menu').close();
+$('exp').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(cards, null, 2)], { type: 'application/json' }));
+  a.download = 'kartice-' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click();
+};
+$('imp').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  try {
+    const arr = JSON.parse(await e.target.files[0].text());
+    if (!Array.isArray(arr)) throw 0;
+    const have = new Set(cards.map(c => c.name + '|' + c.number));
+    for (const c of arr) if (c.name && c.number && !have.has(c.name + '|' + c.number))
+      cards.push({ id: uid(), name: c.name, number: String(c.number), type: c.type || 'auto', color: c.color || COLORS[0] });
+    save(); render(); $('menu').close(); alert('Uvoz končan.');
+  } catch (err) { alert('Datoteka ni veljavna.'); }
+  e.target.value = '';
+};
+
+render();
+</script>
+</body>
+</html>

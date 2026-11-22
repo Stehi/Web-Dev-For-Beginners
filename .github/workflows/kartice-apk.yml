@@ -1,0 +1,61 @@
+name: Kartice APK
+
+on:
+  push:
+    paths:
+      - 'kartice/**'
+      - '.github/workflows/kartice-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: kartice
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Namesti odvisnosti
+        run: npm install
+
+      - name: Dodaj Android projekt
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Dovoli kamero (za skeniranje)
+        run: |
+          f=android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.CAMERA" />\n</manifest>#' $f
+
+      - name: Zgradi APK
+        working-directory: kartice/android
+        run: ./gradlew assembleDebug
+
+      - name: Preimenuj APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk kartice.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kartice-apk
+          path: kartice/kartice.apk
+
+      - name: Objavi kot izdajo (lažji prenos na telefon)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: kartice-build-${{ github.run_number }}
+          name: Moje kartice (build ${{ github.run_number }})
+          files: kartice/kartice.apk
