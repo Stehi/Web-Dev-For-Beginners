@@ -187,7 +187,7 @@ legend { font-family: var(--display); font-weight: 700; font-size: 1.2rem; text-
 <main class="wrap" id="home">
   <div class="head-row">
     <h1>Sweat <span>o'Clock</span></h1>
-    <span class="hint">Različica 23</span>
+    <span class="hint">Različica 24</span>
   </div>
   <p class="lead">Izberi trening in pritisni Start. Pred začetkom vaje zapiska pri 2 in 1, nato dolg pisk za start; ob koncu vaje se oglasi samo pisk za konec. Pri vajah, označenih z ↔, se na polovici oglasi tril za menjavo strani.</p>
   <ul class="list" id="list"></ul>
@@ -281,11 +281,11 @@ const step = (a, b, work, rest, sideA = false, sideB = false) => ({ a, b, work, 
 const WARM = [['Glava', 1], ['Rame', 1], ['Komolci', 1], ['Zapestja', 1], ['Roke'], ['Boki', 1], ['Telo na stran'], ['Telo gor dol'], ['Telo krožiš', 1],
   ['Izpadni dotik stopala'], ['Izpadni stranski'], ['Izpadni naprej'], ['Rahel skiping'], ['Počep'], ['Jumping jacks'], ['Komolec koleno'], ['Metuljček sede'], ['Visok plank'], ['Strešica']];
 // Trening v serijah: 5 parov vaj [ime, tril za menjavo strani na polovici]
-const PARI = [['Počep s kettlebellom v racku na eni rami', 1], ['Renegade row z ročkama'],
-  ['Sumo mrtvi dvig s štango'], ['Skull crusher z ročkama leže na tleh, nevtralen prijem'],
-  ['Push press s štango'], ['Bolgarski izpadni korak z ročkami, zadnja noga na medicinki', 1],
-  ['Crush grip curl s kettlebellom'], ['Burpee z 2x zibanjem v počepu'],
-  ['Dvig medenice s kettlebellom na kolkih izmenično noge'], ['Plank jack z dotikom ramena']];
+const PARI = [['Mrtvi dvig s kettlebellom (kettlebell deadlift)'], ['Ročke strik'],
+  ['Potisk KB iz rame nad glavo'], ['Zamah s kettlebellom med noge (kettlebell swing)'],
+  ['Diagonalno KB'], ['Kladivni curl palec gr (cross-body hammer curl)'],
+  ['Sklec poskok v pocep'], ['Ob steni z kettlebelom'],
+  ['Gorila veslanje z enim kettlebellom odložiš druga roka na kolenu'], ['Ročke ob telesu ena noga nazaj v zrak']];
 // Vodena vadba: pari vaj [skupina 1, skupina 2]
 const DUO = [
   ['Goblet squat with heartbeat', 'B-stance Romanian deadlift'],
@@ -304,8 +304,8 @@ const BUILTIN = [
     },
     warm: { count: 19, work: 30, names: WARM.map(x => x[0]), sides: WARM.map(x => !!x[1]) }, warmRest: 90, rounds: 3, swap: true, pause: 150,
     steps: DUO.map((x, i) => step(x[0], x[1], 40, [20, 20, 40, 20, 60][i])) },
-  { id: 'serije-5x2', rev: 2, name: 'Trening v serijah', prep: 10,
-    patch: (w, from) => { if (from < 2 && w.steps.length === 10) PARI.forEach((x, i) => { w.steps[i].a = x[0]; w.steps[i].sideA = !!x[1]; }); },
+  { id: 'serije-5x2', rev: 3, name: 'Trening v serijah', prep: 10,
+    patch: (w, from) => { if (from < 3 && w.steps.length === 10) PARI.forEach((x, i) => { w.steps[i].a = x[0]; w.steps[i].sideA = !!x[1]; }); },
     warm: { count: 19, work: 30, names: WARM.map(x => x[0]), sides: WARM.map(x => !!x[1]) }, warmRest: 90,
     rounds: 3, group: 2, seriesRest: 120, swap: false, pause: 0,
     steps: PARI.map(x => step(x[0], '', 40, 20, !!x[1])) },
