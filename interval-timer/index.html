@@ -167,7 +167,7 @@ legend { font-family: var(--display); font-weight: 700; font-size: 1.2rem; text-
 <main class="wrap" id="home">
   <div class="head-row">
     <h1>Sweat <span>o'Clock</span></h1>
-    <span class="hint">Različica 25</span>
+    <span class="hint">Različica 26</span>
   </div>
   <p class="lead">Izberi trening in pritisni Start. Pred začetkom vaje zapiska pri 2 in 1, nato dolg pisk za start; ob koncu vaje se oglasi samo pisk za konec. Pri vajah, označenih z ↔, se na polovici oglasi tril za menjavo strani.</p>
   <ul class="list" id="list"></ul>
@@ -266,14 +266,7 @@ const PARI = [['Mrtvi dvig s kettlebellom (kettlebell deadlift)'], ['Ročke stri
   ['Diagonalno KB'], ['Kladivni curl palec gr (cross-body hammer curl)'],
   ['Sklec poskok v pocep'], ['Ob steni z kettlebelom'],
   ['Gorila veslanje z enim kettlebellom odložiš druga roka na kolenu'], ['Ročke ob telesu ena noga nazaj v zrak']];
-// Vodena vadba: pari vaj [skupina 1, skupina 2]
-const DUO = [
-  ['Goblet squat with heartbeat', 'B-stance Romanian deadlift'],
-  ['Kettlebell pullover (Na hrbtu ravne roke dvig KB)', 'Chest fly z ročkama leže na tleh'],
-  ['Dead-stop swing (Med noge gr odložiš skor)', 'Izpadni korak nazaj z ročkama in dvigom kolena'],
-  ['Bottoms-up press', 'Upright row'],
-  ['Around the body pass', 'Medvedek na mestu']];
-// Prva vodena vadba: pari vaj [skupina 1 (kettlebell), skupina 2 (štanga, ročke)], tril na polovici pri prvi vaji
+// Vodena vadba: pari vaj [skupina 1 (kettlebell), skupina 2 (štanga, ročke)]; tril na polovici pri prvi vaji
 const PRVA = [
   ['Mrtvi dvig s kettlebellom ob eni strani', 'Front počep s štango'],
   ['Kroženje KB okoli glave na kolenih', 'Pokončno veslanje s štango'],
@@ -281,17 +274,14 @@ const PRVA = [
   ['Triceps izteg s kettlebellom za glavo', 'Ozki potisk z ročkama leže na tleh'],
   ['Goblet počep s kettlebellom z 2s zadržkom spodaj', 'Hollow hold']];
 const BUILTIN = [
-  { id: 'vodena-vadba-2-seta', rev: 6, name: 'Vodena vadba', prep: 10,
+  { id: 'vodena-vadba-2-seta', rev: 7, name: 'Vodena vadba', prep: 10,
     // popravek za naprave, kjer je uporabnik trening že sam urejal: spremeni samo ti dve številki
     patch: (w, from) => {
       if (from < 3 && w.steps.length === 5) w.steps[4].rest = 60;
       if (from < 4) w.pause = 150;
-      if (from < 6 && w.steps.length === 5) DUO.forEach((x, i) => { Object.assign(w.steps[i], { a: x[0], b: x[1], sideA: false, sideB: false }); });
+      if (from < 7 && w.steps.length === 5) PRVA.forEach((x, i) => { Object.assign(w.steps[i], { a: x[0], b: x[1], sideA: i === 0, sideB: false }); });
       if (from < 5 && w.warm && w.warm.count === 19) { w.warm.names = WARM.map(x => x[0]); w.warm.sides = WARM.map(x => !!x[1]); }
     },
-    warm: { count: 19, work: 30, names: WARM.map(x => x[0]), sides: WARM.map(x => !!x[1]) }, warmRest: 90, rounds: 3, swap: true, pause: 150,
-    steps: DUO.map((x, i) => step(x[0], x[1], 40, [20, 20, 40, 20, 60][i])) },
-  { id: 'vodena-vadba-prva', rev: 1, name: 'Vodena vadba · prva', prep: 10,
     warm: { count: 19, work: 30, names: WARM.map(x => x[0]), sides: WARM.map(x => !!x[1]) }, warmRest: 90, rounds: 3, swap: true, pause: 150,
     steps: PRVA.map((x, i) => step(x[0], x[1], 40, [20, 20, 40, 20, 60][i], i === 0)) },
   { id: 'serije-5x2', rev: 3, name: 'Trening v serijah', prep: 10,
@@ -312,8 +302,9 @@ const KEY = 'intervalni-casovnik.v1';
 let store = { workouts: [], deleted: [] }, patched = false;
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.workouts)) store = { workouts: s.workouts, deleted: s.deleted || [] }; } catch (e) {}
 (function migrate() {
-  const builtinIds = BUILTIN.map(b => b.id), custom = [], kept = {};
+  const builtinIds = BUILTIN.map(b => b.id), custom = [], kept = {}, REMOVED = ['vodena-vadba-prva'];
   for (const w of store.workouts) {
+    if (REMOVED.includes(w.id)) continue;
     if (builtinIds.includes(w.id)) { if (Array.isArray(w.steps)) kept[w.id] = w; continue; }
     if (Array.isArray(w.steps)) custom.push(w);
     else if (Array.isArray(w.exercises)) custom.push({ // star zapis: seti × vaje
