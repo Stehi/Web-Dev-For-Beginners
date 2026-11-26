@@ -145,6 +145,7 @@ legend { font-family: var(--display); font-weight: 700; font-size: 1.2rem; text-
 .rows { display: flex; flex-direction: column; gap: .3rem; width: 100%; max-width: 46rem; margin-top: .6rem; }
 .rows .title { font-weight: 700; letter-spacing: .2em; text-transform: uppercase; font-size: .85rem; }
 .rows .row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .7rem; align-items: baseline; text-align: left; padding-top: .3rem; border-top: 2px solid color-mix(in srgb, var(--on) 25%, transparent); }
+.rows .row.dim { opacity: .5; }
 .rows .row.solo { grid-template-columns: minmax(0, 1fr); text-align: center; }
 .rows .g { font-weight: 700; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
 .rows .n { font-family: var(--display); font-weight: 900; text-transform: uppercase; line-height: 1.05; font-size: clamp(1.25rem, 5.2vw, 2.6rem); overflow-wrap: anywhere; }
@@ -167,7 +168,7 @@ legend { font-family: var(--display); font-weight: 700; font-size: 1.2rem; text-
 <main class="wrap" id="home">
   <div class="head-row">
     <h1>Sweat <span>o'Clock</span></h1>
-    <span class="hint">Različica 26</span>
+    <span class="hint">Različica 27</span>
   </div>
   <p class="lead">Izberi trening in pritisni Start. Pred začetkom vaje zapiska pri 2 in 1, nato dolg pisk za start; ob koncu vaje se oglasi samo pisk za konec. Pri vajah, označenih z ↔, se na polovici oglasi tril za menjavo strani.</p>
   <ul class="list" id="list"></ul>
@@ -352,7 +353,10 @@ function buildSeq(w) {
     const flip = pi === 1 && two;
     const names = !two ? [a] : flip ? [b, a] : [a, b];
     const sides = !two ? [!!st.sideA] : flip ? [!!st.sideB && !!b, !!st.sideA] : [!!st.sideA, !!st.sideB && !!b];
+    // v seriji z 2-4 vajami se med vadbo vidijo vse vaje serije, trenutna je poudarjena
+    const list = !two && chunk.length > 1 && chunk.length <= 4 ? chunk.map((x, j) => (x.a || '').trim() || 'Vaja ' + (c * g + j + 1)) : null;
     seq.push({ kind: 'work', dur: st.work, title: 'Vaja', names, sides, side: sides.some(Boolean),
+      list, listSides: list && chunk.map(x => !!x.sideA), listCur: k,
       setText: (parts > 1 ? (pi + 1) + '. del · ' : '') + (chunks > 1 ? 'Serija ' + (c + 1) + ' / ' + chunks + ' · ' : '') + 'krog ' + (r + 1) + ' / ' + w.rounds,
       segN: chunk.length, segI: k, rN: w.rounds, rI: r });
     const lastOfSeries = k === chunk.length - 1 && r === w.rounds - 1;
@@ -552,6 +556,13 @@ function showRows(item, title) {
   box.hidden = !names; box.textContent = ''; el.classList.toggle('has-rows', !!names);
   if (!names) return;
   box.append(mk('div', 'title', title));
+  if (item.list) {
+    item.list.forEach((name, k) => {
+      const row = mk('div', 'row' + (k === item.listCur ? '' : ' dim'));
+      row.append(mk('span', 'g', (k + 1) + '.'), mk('span', 'n', name + (item.listSides[k] ? ' ↔' : ''))); box.append(row);
+    });
+    return;
+  }
   names.forEach((name, i) => {
     const two = T.seq.two && !item.solo, row = mk('div', 'row' + (two ? '' : ' solo'));
     if (two) row.append(mk('span', 'g', 'Skupina ' + (i + 1)));
