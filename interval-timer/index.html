@@ -168,7 +168,7 @@ legend { font-family: var(--display); font-weight: 700; font-size: 1.2rem; text-
 <main class="wrap" id="home">
   <div class="head-row">
     <h1>Sweat <span>o'Clock</span></h1>
-    <span class="hint">Različica 30</span>
+    <span class="hint">Različica 31</span>
   </div>
   <p class="lead">Izberi trening in pritisni Start. Pred začetkom vaje zapiska pri 2 in 1, nato dolg pisk za start; ob koncu vaje se oglasi samo pisk za konec. Pri vajah, označenih z ↔, se na polovici oglasi tril za menjavo strani.</p>
   <ul class="list" id="list"></ul>
@@ -262,11 +262,11 @@ const step = (a, b, work, rest, sideA = false, sideB = false) => ({ a, b, work, 
 const WARM = [['Glava', 1], ['Rame', 1], ['Komolci', 1], ['Zapestja', 1], ['Roke'], ['Boki', 1], ['Telo na stran'], ['Telo gor dol'], ['Telo krožiš', 1],
   ['Izpadni dotik stopala'], ['Izpadni stranski'], ['Izpadni naprej'], ['Rahel skiping'], ['Počep'], ['Jumping jacks'], ['Komolec koleno'], ['Metuljček sede'], ['Visok plank'], ['Strešica']];
 // Trening v serijah: 5 parov vaj [ime, tril za menjavo strani na polovici]
-const PARI = [['Počep in dvig KB nad glavo'], ['Zamah s kettlebellom med noge (kettlebell swing)'],
-  ['Veslanje KB na vrhu hitra menjava rok (noge mal pokrčene)'], ['Ob steni z kettlebelom'],
-  ['Diagonalno KB'], ['Medo'],
-  ['Sklec poskok v pocep'], ['Kroženje KB ravne roke'],
-  ['KB izpadni naprej izmenično'], ['Kettlebel ob strani lateralno']];
+const PARI = [['Front počep s štango'], ['Waiter press s kettlebellom'],
+  ['Good morning s štango'], ['Visoka kolena izmenično'],
+  ['Ozki potisk uteži leže'], ['Veslanje s kettlebellom menjava zgoraj'],
+  ['KB okoli telesa'], ['Curl s štango z nadprijemom'],
+  ['Kickstand mrtvi dvig s kettlebellom'], ['Počepni poskoki narazen in skup']];
 // Vodena vadba: pari vaj [skupina 1 (SET 1), skupina 2 (SET 2)]
 const PRVA = [
   ['Na kolenih krog okoli glave', 'Izpadni naprej izmenično z ročkama'],
@@ -285,8 +285,8 @@ const BUILTIN = [
     },
     warm: { count: 19, work: 30, names: WARM.map(x => x[0]), sides: WARM.map(x => !!x[1]) }, warmRest: 90, rounds: 3, swap: true, pause: 150,
     steps: PRVA.map((x, i) => step(x[0], x[1], 40, [20, 20, 40, 20, 60][i])) },
-  { id: 'serije-5x2', rev: 4, name: 'Trening v serijah', prep: 10,
-    patch: (w, from) => { if (from < 4 && w.steps.length === 10) PARI.forEach((x, i) => { w.steps[i].a = x[0]; w.steps[i].sideA = !!x[1]; }); },
+  { id: 'serije-5x2', rev: 5, name: 'Trening v serijah', prep: 10,
+    patch: (w, from) => { if (from < 5 && w.steps.length === 10) PARI.forEach((x, i) => { w.steps[i].a = x[0]; w.steps[i].sideA = !!x[1]; }); },
     warm: { count: 19, work: 30, names: WARM.map(x => x[0]), sides: WARM.map(x => !!x[1]) }, warmRest: 90,
     rounds: 3, group: 2, seriesRest: 120, swap: false, pause: 0,
     steps: PARI.map(x => step(x[0], '', 40, 20, !!x[1])) },
