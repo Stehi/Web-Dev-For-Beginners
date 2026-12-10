@@ -188,7 +188,7 @@ legend { font-family: var(--display); font-weight: 700; font-size: 1.2rem; text-
 <main class="wrap" id="home">
   <div class="head-row">
     <h1>Sweat <span>o'Clock</span></h1>
-    <span class="hint">Različica 33</span>
+    <span class="hint">Različica 34</span>
   </div>
   <p class="lead">Izberi trening in pritisni Start. Pred začetkom vaje zapiska pri 2 in 1, nato dolg pisk za start; ob koncu vaje se oglasi samo pisk za konec. Pri vajah, označenih z ↔, se na polovici oglasi tril za menjavo strani.</p>
   <ul class="list" id="list"></ul>
@@ -319,12 +319,13 @@ const BUILTIN = [
     },
     warm: { count: 19, work: 30, names: WARM.map(x => x[0]), sides: WARM.map(x => !!x[1]) }, warmRest: 90, rounds: 3, swap: true, pause: 150,
     steps: PRVA.map((x, i) => step(x[0], x[1], 40, [20, 20, 40, 20, 60][i])) },
-  { id: 'serije-5x2', rev: 7, name: 'Trening v serijah', prep: 10,
+  { id: 'serije-5x2', rev: 8, name: 'Trening v serijah', prep: 10,
     patch: (w, from) => {
       if (from < 6 && w.steps.length === 10) PARI.forEach((x, i) => { w.steps[i].a = x[0]; w.steps[i].sideA = !!x[1]; });
       if (from < 7 && w.warm && w.warm.count === WARM2.length) { w.warm.names = WARM2.map(x => x[0]); w.warm.sides = WARM2.map(x => !!x[1]); }
+      if (from < 8 && w.warm && w.warm.count === WARM2.length) { w.warm.work = 35; w.warm.cueAt = 15; } // +5 s za prikaz vaje; tril ostane pri 15 s do konca
     },
-    warm: { count: WARM2.length, work: 30, names: WARM2.map(x => x[0]), sides: WARM2.map(x => !!x[1]) }, warmRest: 90,
+    warm: { count: WARM2.length, work: 35, cueAt: 15, names: WARM2.map(x => x[0]), sides: WARM2.map(x => !!x[1]) }, warmRest: 90,
     rounds: 3, group: 2, seriesRest: 120, swap: false, pause: 0,
     steps: PARI.map(x => step(x[0], '', 40, 20, !!x[1])) },
   { id: 'primer-krozni', rev: 2, example: true, name: 'Krožni trening', prep: 10,
@@ -380,7 +381,7 @@ function buildSeq(w) {
   const two = w.steps.some(s => (s.b || '').trim());
   seq.two = two;
   const wc = w.warm ? w.warm.count : 0, ws = warmSides(w), wn = warmNames(w);
-  for (let i = 0; i < wc; i++) seq.push({ kind: 'work', dur: w.warm.work, title: 'Ogrevanje', side: ws[i], names: wn[i] ? [wn[i]] : undefined, sides: [ws[i]], solo: true, setText: (i + 1) + ' / ' + wc, segN: wc, segI: i, rN: 0, rI: 0 });
+  for (let i = 0; i < wc; i++) seq.push({ kind: 'work', dur: w.warm.work, title: 'Ogrevanje', side: ws[i], cueAt: w.warm.cueAt, names: wn[i] ? [wn[i]] : undefined, sides: [ws[i]], solo: true, setText: (i + 1) + ' / ' + wc, segN: wc, segI: i, rN: 0, rI: 0 });
   if (wc > 0 && w.warmRest > 0) seq.push({ kind: 'rest', dur: w.warmRest, title: 'Premor' });
   // serije: vaje se razdelijo v skupine po w.group vaj; vsaka serija se ponovi w.rounds-krat, po njej sledi w.seriesRest
   const parts = w.swap ? 2 : 1, n = w.steps.length, g = seriesSize(w), chunks = Math.ceil(n / g);
@@ -575,7 +576,7 @@ $('ed-form').onsubmit = e => {
   else if (steps.some(s => s.work === null || s.rest === null)) err = 'Vsaka vaja potrebuje čas vsaj 1 sekundo in odmor 0 ali več.';
   else if (rounds === null || pause === null || group === null || seriesRest === null) err = 'Število krogov mora biti vsaj 1, pavza 0 ali več.';
   if (err) { $('ed-error').textContent = err; $('ed-error').hidden = false; return; }
-  const data = { name, prep, warm: { count: wcount, work: wwork || 30, ...warmState(wcount) }, warmRest: wrest, rounds, group, seriesRest, pause, swap: $('ed-swap').checked, steps, edited: true };
+  const data = { name, prep, warm: { count: wcount, work: wwork || 30, ...(editing && editing.warm && editing.warm.cueAt && wwork > editing.warm.cueAt ? { cueAt: editing.warm.cueAt } : {}), ...warmState(wcount) }, warmRest: wrest, rounds, group, seriesRest, pause, swap: $('ed-swap').checked, steps, edited: true };
   if (editing) { Object.assign(editing, data); delete editing.example; }
   else store.workouts.push({ id: 'w' + Date.now().toString(36), ...data });
   persist(); renderList(); show('home');
@@ -673,7 +674,7 @@ function tick() {
 function paint() {
   const sec = Math.ceil(T.remMs / 1000), cur = T.seq[T.idx];
   if (sec !== T.lastSec) {
-    if (T.running && T.lastSec !== null && cur.kind === 'work' && cur.side && cur.dur >= 10 && sec === Math.floor(cur.dur / 2)) halfCue();
+    if (T.running && T.lastSec !== null && cur.kind === 'work' && cur.side && cur.dur >= 10 && sec === (cur.cueAt || Math.floor(cur.dur / 2))) halfCue();
     // pred začetkom vaje (konec odmora ali priprave) pisk pri 2 in 1; ob koncu vaje ni odštevalnih piskov, samo pisk za konec
     if (T.running && cur.kind !== 'work' && sec <= 2 && sec >= 1 && (T.lastSec !== null || cur.dur <= 2)) beepShort();
     if (cur.kind === 'work' && cur.dur >= 10 && sec <= Math.floor(cur.dur / 2) && !T.preview) { // napoved naslednje vaje od polovice naprej
