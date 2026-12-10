@@ -168,7 +168,7 @@ legend { font-family: var(--display); font-weight: 700; font-size: 1.2rem; text-
 <main class="wrap" id="home">
   <div class="head-row">
     <h1>Sweat <span>o'Clock</span></h1>
-    <span class="hint">Različica 32</span>
+    <span class="hint">Različica 33</span>
   </div>
   <p class="lead">Izberi trening in pritisni Start. Pred začetkom vaje zapiska pri 2 in 1, nato dolg pisk za start; ob koncu vaje se oglasi samo pisk za konec. Pri vajah, označenih z ↔, se na polovici oglasi tril za menjavo strani.</p>
   <ul class="list" id="list"></ul>
@@ -191,6 +191,11 @@ legend { font-family: var(--display); font-weight: 700; font-size: 1.2rem; text-
         <label for="ed-wcount">Število vaj (0 = brez)<input id="ed-wcount" type="number" inputmode="numeric" min="0" max="99"></label>
         <label for="ed-wwork">Čas vaje (s)<input id="ed-wwork" type="number" inputmode="numeric" min="1" max="3600"></label>
         <label for="ed-wrest">Premor po ogrevanju (s)<input id="ed-wrest" type="number" inputmode="numeric" min="0" max="3600"></label>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.5rem">
+        <span class="hint">Naloži seznam:</span>
+        <button class="btn small" id="ed-wp1" type="button">Segrevanje 1</button>
+        <button class="btn small" id="ed-wp2" type="button">Segrevanje 2</button>
       </div>
       <div id="ed-wlist-wrap" style="display:flex;flex-direction:column;gap:.6rem">
         <p class="hint">Imena ogrevalnih vaj (lahko prilepiš cel seznam v prvo polje; vrstica, ki se konča z »JA«, dobi kljukico). Kljukica ↔ pomeni tril za menjavo strani na polovici.</p>
@@ -259,8 +264,17 @@ legend { font-family: var(--display); font-weight: 700; font-size: 1.2rem; text-
    Ko se vgrajeni trening spremeni v kodi, povečaj rev – naprave, kjer ga uporabnik ni sam urejal, dobijo novo različico. */
 const step = (a, b, work, rest, sideA = false, sideB = false) => ({ a, b, work, rest, sideA, sideB });
 // Ogrevanje: [ime, tril za menjavo strani na polovici]
+// Segrevanje 1
 const WARM = [['Glava', 1], ['Rame', 1], ['Komolci', 1], ['Zapestja', 1], ['Roke'], ['Boki', 1], ['Telo na stran'], ['Telo gor dol'], ['Telo krožiš', 1],
   ['Izpadni dotik stopala'], ['Izpadni stranski'], ['Izpadni naprej'], ['Rahel skiping'], ['Počep'], ['Jumping jacks'], ['Komolec koleno'], ['Metuljček sede'], ['Visok plank'], ['Strešica']];
+// Segrevanje 2
+const WARM2 = [['Korak vstran z dvigom rok, brez poskoka'], ['Rahel skiping'], ['Nihanje rok čez prsi in nazaj v odročenje'], ['Dvig na prste z iztegom rok nad glavo'],
+  ['Nihanje noge naprej in nazaj z oporo', 1], ['Nihanje noge levo in desno pred telesom', 1], ['Objem kolena k prsim stoje, izmenično'], ['Peta k riti z roko stoje, izmenično'],
+  ['Iztegnjena noga naprej in dotik z nasprotno roko, izmenično'], ['Koleno gor in odpiranje kolka ven, nato zapiranje noter, izmenično'],
+  ['Predklon z rokami za glavo'], ['Predklon, primeš prste, spust v počep'],
+  ['Na vseh štirih roka za glavo, rotacija komolca proti stropu', 1], ['Na vseh štirih odmik pokrčene noge vstran', 1], ['Na vseh štirih izteg nasprotne roke in noge, izmenično'],
+  ['Visok plank, samo lopatice skupaj in narazen'], ['Visok plank s počasnimi dotiki nasprotne rame'],
+  ['Na enem kolenu, koleno sprednje noge čez prste in nazaj', 1], ['Sede noge raztegnjene roke na sredino']];
 // Trening v serijah: 5 parov vaj [ime, tril za menjavo strani na polovici]
 const PARI = [['Hack počep s štango za nogami'], ['Veslanje na kettlebellu v položaju medvedka'],
   ['Rumunski mrtvi dvig s širokim prijemom'], ['Frogger, iz planka skok v žabji počep'],
@@ -285,9 +299,12 @@ const BUILTIN = [
     },
     warm: { count: 19, work: 30, names: WARM.map(x => x[0]), sides: WARM.map(x => !!x[1]) }, warmRest: 90, rounds: 3, swap: true, pause: 150,
     steps: PRVA.map((x, i) => step(x[0], x[1], 40, [20, 20, 40, 20, 60][i])) },
-  { id: 'serije-5x2', rev: 6, name: 'Trening v serijah', prep: 10,
-    patch: (w, from) => { if (from < 6 && w.steps.length === 10) PARI.forEach((x, i) => { w.steps[i].a = x[0]; w.steps[i].sideA = !!x[1]; }); },
-    warm: { count: 19, work: 30, names: WARM.map(x => x[0]), sides: WARM.map(x => !!x[1]) }, warmRest: 90,
+  { id: 'serije-5x2', rev: 7, name: 'Trening v serijah', prep: 10,
+    patch: (w, from) => {
+      if (from < 6 && w.steps.length === 10) PARI.forEach((x, i) => { w.steps[i].a = x[0]; w.steps[i].sideA = !!x[1]; });
+      if (from < 7 && w.warm && w.warm.count === WARM2.length) { w.warm.names = WARM2.map(x => x[0]); w.warm.sides = WARM2.map(x => !!x[1]); }
+    },
+    warm: { count: WARM2.length, work: 30, names: WARM2.map(x => x[0]), sides: WARM2.map(x => !!x[1]) }, warmRest: 90,
     rounds: 3, group: 2, seriesRest: 120, swap: false, pause: 0,
     steps: PARI.map(x => step(x[0], '', 40, 20, !!x[1])) },
   { id: 'primer-krozni', rev: 2, example: true, name: 'Krožni trening', prep: 10,
@@ -491,6 +508,9 @@ function warmState(n) {
            sides: Array.from({ length: n }, (_, i) => rows[i] ? rows[i].querySelector('.w-side').checked : false) };
 }
 $('ed-wcount').addEventListener('input', () => { const st = warmState(Math.min(99, Math.max(0, parseInt($('ed-wcount').value, 10) || 0))); renderWarm(st.names, st.sides); });
+const loadWarm = list => { $('ed-wcount').value = list.length; renderWarm(list.map(x => x[0]), list.map(x => !!x[1])); };
+$('ed-wp1').onclick = () => loadWarm(WARM);
+$('ed-wp2').onclick = () => loadWarm(WARM2);
 $('ed-wall').onclick = () => $('ed-wlist').querySelectorAll('.w-side').forEach(c => { c.checked = true; });
 $('ed-wnone').onclick = () => $('ed-wlist').querySelectorAll('.w-side').forEach(c => { c.checked = false; });
 function openEditor(w) {
