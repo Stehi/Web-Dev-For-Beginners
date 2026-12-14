@@ -188,7 +188,7 @@ legend { font-family: var(--display); font-weight: 700; font-size: 1.2rem; text-
 <main class="wrap" id="home">
   <div class="head-row">
     <h1>Sweat <span>o'Clock</span></h1>
-    <span class="hint">Različica 34</span>
+    <span class="hint">Različica 35</span>
   </div>
   <p class="lead">Izberi trening in pritisni Start. Pred začetkom vaje zapiska pri 2 in 1, nato dolg pisk za start; ob koncu vaje se oglasi samo pisk za konec. Pri vajah, označenih z ↔, se na polovici oglasi tril za menjavo strani.</p>
   <ul class="list" id="list"></ul>
@@ -296,11 +296,11 @@ const WARM2 = [['Korak vstran z dvigom rok, brez poskoka'], ['Rahel skiping'], [
   ['Visok plank, samo lopatice skupaj in narazen'], ['Visok plank s počasnimi dotiki nasprotne rame'],
   ['Na enem kolenu, koleno sprednje noge čez prste in nazaj', 1], ['Sede noge raztegnjene roke na sredino']];
 // Trening v serijah: 5 parov vaj [ime, tril za menjavo strani na polovici]
-const PARI = [['Hack počep s štango za nogami'], ['Veslanje na kettlebellu v položaju medvedka'],
-  ['Rumunski mrtvi dvig s širokim prijemom'], ['Frogger, iz planka skok v žabji počep'],
-  ['Bradford press s štango'], ['Curl s kettlebellom za ročaj'],
-  ['Dvig iz kolen z kettlebelom na rami'], ['Rakovica z dotikom stopala'],
-  ['Sumo mrtvi dvig z visokim potegom s kettlebellom'], ['Triceps izteg s kettlebellom za glavo stoje']];
+const PARI = [['Počep in dvig KB nad glavo'], ['Kettlebell swing'],
+  ['Veslanje KB na vrhu hitra menjava rok (noge mal pokrčene)'], ['Ob steni z kettlebelom'],
+  ['Diagonalno KB'], ['Medo'],
+  ['Kroženje KB ravne roke'], ['KB izpadni naprej izmenično'],
+  ['Sklec poskok v pocep'], ['Kettlebel ob strani lateralno']];
 // Vodena vadba: pari vaj [skupina 1 (SET 1), skupina 2 (SET 2)]
 const PRVA = [
   ['Na kolenih krog okoli glave', 'Izpadni naprej izmenično z ročkama'],
@@ -319,9 +319,9 @@ const BUILTIN = [
     },
     warm: { count: 19, work: 30, names: WARM.map(x => x[0]), sides: WARM.map(x => !!x[1]) }, warmRest: 90, rounds: 3, swap: true, pause: 150,
     steps: PRVA.map((x, i) => step(x[0], x[1], 40, [20, 20, 40, 20, 60][i])) },
-  { id: 'serije-5x2', rev: 8, name: 'Trening v serijah', prep: 10,
+  { id: 'serije-5x2', rev: 9, name: 'Trening v serijah', prep: 10,
     patch: (w, from) => {
-      if (from < 6 && w.steps.length === 10) PARI.forEach((x, i) => { w.steps[i].a = x[0]; w.steps[i].sideA = !!x[1]; });
+      if (from < 9 && w.steps.length === 10) PARI.forEach((x, i) => { w.steps[i].a = x[0]; w.steps[i].sideA = !!x[1]; });
       if (from < 7 && w.warm && w.warm.count === WARM2.length) { w.warm.names = WARM2.map(x => x[0]); w.warm.sides = WARM2.map(x => !!x[1]); }
       if (from < 8 && w.warm && w.warm.count === WARM2.length) { w.warm.work = 35; w.warm.cueAt = 15; } // +5 s za prikaz vaje; tril ostane pri 15 s do konca
     },
